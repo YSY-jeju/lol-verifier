@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: YSY-jeju/Lol-pro
-          ref: claude/lol-esports-system-526sbr
+          ref: main
           token: ${{ secrets.SOURCE_TOKEN }}
           persist-credentials: false
           path: game
