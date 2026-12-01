@@ -17,12 +17,17 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    # 비밀 값 두 개가 모두 들어 있을 때만 일하고, 아직 없으면 아무 것도 하지 않고 성공으로 끝난다(실패 알림 메일이 쏟아지지 않게)
+    env:
+      READY: ${{ secrets.SOURCE_TOKEN != '' && secrets.DATABASE_URL != '' }}
     steps:
       - name: 이 저장소 받기
+        if: env.READY == 'true'
         uses: actions/checkout@v4
         with:
           path: shell
       - name: 꺼짐 방지
+        if: env.READY == 'true'
         working-directory: shell
         run: |
           last=$(git log -1 --format=%ct)
@@ -33,6 +38,7 @@ jobs:
             git push
           fi
       - name: 게임 코드 받기(비공개 저장소, 읽기 전용 토큰)
+        if: env.READY == 'true'
         uses: actions/checkout@v4
         with:
           repository: YSY-jeju/Lol-pro
@@ -40,14 +46,17 @@ jobs:
           token: ${{ secrets.SOURCE_TOKEN }}
           persist-credentials: false
           path: game
-      - uses: actions/setup-node@v4
+      - if: env.READY == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: game/package-lock.json
-      - run: npm ci --ignore-scripts
+      - if: env.READY == 'true'
+        run: npm ci --ignore-scripts
         working-directory: game
       - name: 대기열 처리
+        if: env.READY == 'true'
         working-directory: game
         run: node tools/run-worker.mjs
         env:
