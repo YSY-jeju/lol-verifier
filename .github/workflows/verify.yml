@@ -5,7 +5,7 @@
 name: 기록 검증 일꾼
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '*/5 * * * *' #5분마다
   workflow_dispatch:
 # 공개 저장소의 예약 실행은 저장소에 60일 동안 활동이 없으면 꺼진다. 아래 「꺼짐 방지」 단계가 45일마다 빈 커밋을 하나 남긴다.
 permissions:
