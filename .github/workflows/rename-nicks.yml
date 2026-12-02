@@ -1,0 +1,48 @@
+# 닉네임 정리(수동 실행 전용): 금지어에 걸리는 기존 계정 닉네임을 「착하게사세요1」「착하게사세요2」…로 바꾼다.
+# Actions 탭 → 「닉네임 정리(수동)」 → Run workflow. apply를 끄면(기본) 몇 개인지만 세고 아무 것도 바꾸지 않는다. 숫자를 확인한 뒤 apply를 켜고 다시 돌린다.
+# 공개 저장소의 실행 기록은 누구나 보므로 닉네임은 하나도 출력하지 않고 개수만 출력한다(예전 닉네임 → 새 닉네임은 DB의 nick_renames 표에 남는다).
+name: 닉네임 정리(수동)
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: '켜면 실제로 바꾼다(끄면 개수만 센다)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rename-nicks
+  cancel-in-progress: false
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      READY: ${{ secrets.SOURCE_TOKEN != '' && secrets.DATABASE_URL != '' }}
+    steps:
+      - name: 게임 코드 받기(비공개 저장소, 읽기 전용 토큰)
+        if: env.READY == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: YSY-jeju/Lol-pro
+          ref: main
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+          path: game
+      - if: env.READY == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - if: env.READY == 'true'
+        run: npm ci --ignore-scripts
+        working-directory: game
+      - name: 닉네임 정리
+        if: env.READY == 'true'
+        working-directory: game
+        run: node tools/run-worker.mjs server/rename-nicks-cli.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RENAME_APPLY: ${{ inputs.apply && '1' || '0' }}
