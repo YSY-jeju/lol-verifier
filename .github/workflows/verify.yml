@@ -15,6 +15,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
+    name: 검증 일꾼 ${{ matrix.worker }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        worker: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 8
     # 비밀 값 두 개가 모두 들어 있을 때만 일하고, 아직 없으면 아무 것도 하지 않고 성공으로 끝난다(실패 알림 메일이 쏟아지지 않게)
@@ -22,12 +28,12 @@ jobs:
       READY: ${{ secrets.SOURCE_TOKEN != '' && secrets.DATABASE_URL != '' }}
     steps:
       - name: 이 저장소 받기
-        if: env.READY == 'true'
+        if: env.READY == 'true' && matrix.worker == 1
         uses: actions/checkout@v4
         with:
           path: shell
       - name: 꺼짐 방지
-        if: env.READY == 'true'
+        if: env.READY == 'true' && matrix.worker == 1
         working-directory: shell
         run: |
           last=$(git log -1 --format=%ct)
