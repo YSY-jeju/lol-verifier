@@ -1,5 +1,5 @@
 # 기록 검증 일꾼(공개 저장소용 껍데기). 이 저장소에는 게임 코드가 없다.
-# 5분마다 비공개 게임 저장소의 코드를 받아서, 대기열에 쌓인 커리어 기록을 처음부터 다시 돌려 정산한다.
+# 5분마다 비공개 게임 저장소의 코드를 받아서, 대기열에 쌓인 커리어 기록을 처음부터 다시 돌려 정산한다. 일꾼 둘이 동시에 일한다(아래 matrix).
 # 필요한 비밀 값(Settings → Secrets and variables → Actions): SOURCE_TOKEN(비공개 게임 저장소 읽기 전용 토큰), DATABASE_URL(Supabase 연결 주소)
 # 공개 저장소의 표준 실행기는 무료·무제한이다. 실행 기록(로그)은 누구나 보므로 일꾼은 처리한 개수만 출력한다.
 name: 기록 검증 일꾼
@@ -15,8 +15,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
+    name: 일꾼 ${{ matrix.worker }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    # 일꾼 둘이 동시에 대기열을 비운다. 서버가 줄을 빌릴 때 같은 줄을 두 번 주지 않으므로 겹치지 않는다. 늘리려면 숫자를 더한다.
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [1, 2]
     # 비밀 값 두 개가 모두 들어 있을 때만 일하고, 아직 없으면 아무 것도 하지 않고 성공으로 끝난다(실패 알림 메일이 쏟아지지 않게)
     env:
       READY: ${{ secrets.SOURCE_TOKEN != '' && secrets.DATABASE_URL != '' }}
@@ -27,7 +33,8 @@ jobs:
         with:
           path: shell
       - name: 꺼짐 방지
-        if: env.READY == 'true'
+        # 두 일꾼이 같이 푸시하면 한쪽이 실패하므로 1번 일꾼만 한다
+        if: env.READY == 'true' && matrix.worker == 1
         working-directory: shell
         run: |
           last=$(git log -1 --format=%ct)
